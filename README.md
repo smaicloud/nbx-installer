@@ -1,12 +1,12 @@
-# NetBox Installer Script (Ubuntu 24.04 LTS, NetBox 4.4+)
+# NetBox Installer Script (Ubuntu 24.04 / 26.04 LTS, NetBox 4.4+)
 
-This repository contains a fully automated installation and update script for **NetBox 4.4+** running on **Ubuntu 24.04 LTS** — completely without containers. Optionally, the script can also install the **NetBox Device Discovery Backend**.
+This repository contains a fully automated installation and update script for **NetBox 4.4+** running on **Ubuntu 24.04 LTS or Ubuntu 26.04 LTS** — completely without containers. Optionally, the script can also install the **NetBox Device Discovery Backend**.
 
 ---
 
 ## 🚀 Features
 
-* ✓ Supports **Ubuntu 24.04 LTS only** (clean, modern environment)
+* ✓ Supports **Ubuntu 24.04 LTS and Ubuntu 26.04 LTS** (clean, modern environment)
 * ✓ Supports **NetBox 4.4 and newer only**
 * ✓ Fully automated installation (PostgreSQL, Redis, Gunicorn, nginx)
 * ✓ Fully automated updates
@@ -20,7 +20,7 @@ This repository contains a fully automated installation and update script for **
 
 ## 📦 Requirements
 
-* Ubuntu **24.04 LTS** (mandatory!)
+* Ubuntu **24.04 LTS** or **26.04 LTS** (mandatory — other releases are rejected)
 * Root privileges
 * Internet connectivity (to install packages and download NetBox)
 

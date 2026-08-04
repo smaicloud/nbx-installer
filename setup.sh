@@ -5,6 +5,8 @@ RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'
 
+OS_VERSION=""
+
 POSTGRESPW=$(tr -cd '[:alnum:]' < /dev/urandom | fold -w25 | head -n1)
 SECRET_KEY=$(tr -cd '[:alnum:]' < /dev/urandom | fold -w55 | head -n1)
 
@@ -40,17 +42,34 @@ function check_version_supported {
   fi
 }
 
-# Nur Ubuntu 24.04 erlauben
+# Nur Ubuntu 24.04 und 26.04 erlauben
 function os_check {
-  local desc
-  desc=$(lsb_release -d 2>/dev/null || echo "")
+  local id="" version_id=""
 
-  if echo "$desc" | grep -q "24.04"; then
-      return 0
+  if [[ -r /etc/os-release ]]; then
+    # shellcheck disable=SC1091
+    id=$(. /etc/os-release && echo "${ID:-}")
+    version_id=$(. /etc/os-release && echo "${VERSION_ID:-}")
   else
-      echo -e "${RED}This script supports only Ubuntu 24.04 LTS.${NC}"
-      exit 1
+    id=$(lsb_release -is 2>/dev/null | tr '[:upper:]' '[:lower:]' || echo "")
+    version_id=$(lsb_release -rs 2>/dev/null || echo "")
   fi
+
+  if [[ "$id" != "ubuntu" ]]; then
+    echo -e "${RED}This script supports only Ubuntu 24.04 LTS and Ubuntu 26.04 LTS.${NC}"
+    exit 1
+  fi
+
+  case "$version_id" in
+    24.04|26.04)
+      OS_VERSION="$version_id"
+      return 0
+      ;;
+    *)
+      echo -e "${RED}This script supports only Ubuntu 24.04 LTS and Ubuntu 26.04 LTS (found: ${version_id:-unknown}).${NC}"
+      exit 1
+      ;;
+  esac
 }
 
 function netbox_check {
@@ -68,9 +87,11 @@ function get_ip {
 
 function prepare_system {
   echo -e "----------------------------------------------------"
-  echo -e "Updating Ubuntu..."
+  echo -e "Updating Ubuntu ${OS_VERSION}..."
   echo -e "----------------------------------------------------"
   DEBIAN_FRONTEND=noninteractive apt update > /dev/null 2>&1
+  # Minimal-Images (24.04/26.04) bringen wget/git nicht mit
+  DEBIAN_FRONTEND=noninteractive apt install -y wget git ca-certificates > /dev/null 2>&1
   clear
 }
 
@@ -270,6 +291,8 @@ function summary {
   echo -e "Installation Summary:"
   echo -e "----------------------------------------------------------------------------------"
   echo -e "${GREEN}Installed NetBox version:${NC} ${RED}$VERSION${NC}"
+  echo -e "----------------------------------------------------------------------------------"
+  echo -e "${GREEN}Operating system:${NC} ${RED}Ubuntu $OS_VERSION LTS${NC}"
   echo -e "----------------------------------------------------------------------------------"
   echo -e "${GREEN}Open in browser:${NC} ${RED}http://$IP${NC}"
   echo -e "----------------------------------------------------------------------------------"
