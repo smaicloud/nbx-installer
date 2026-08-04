@@ -6,6 +6,7 @@ GREEN='\033[0;32m'
 NC='\033[0m'
 
 OS_VERSION=""
+API_TOKEN_PEPPER=""
 
 # clear darf unter "set -e" nicht das Skript killen (z.B. wenn TERM fehlt)
 function clear {
@@ -119,9 +120,12 @@ function postgres {
   DEBIAN_FRONTEND=noninteractive apt install -y postgresql
   systemctl enable --now postgresql
 
-  su - postgres -c "psql -c 'CREATE DATABASE netbox;'" 
+  su - postgres -c "psql -c 'CREATE DATABASE netbox;'"
   su - postgres -c "psql -c \"CREATE USER netbox WITH PASSWORD '$POSTGRESPW';\""
-  su - postgres -c "psql -c 'GRANT ALL PRIVILEGES ON DATABASE netbox TO netbox;'"
+  # Ab PostgreSQL 15 vergibt GRANT ALL auf die Datenbank keine Rechte mehr im
+  # Schema "public" - die NetBox-Migrationen scheitern dann mit
+  # "permission denied for schema public". Ownership loest das sauber.
+  su - postgres -c "psql -c 'ALTER DATABASE netbox OWNER TO netbox;'"
 
   clear
 }
@@ -148,6 +152,9 @@ function netbox {
   ln -s /opt/netbox-${VERSION}/ /opt/netbox
 
   adduser --system --group netbox
+  # media/ ist in NetBox 4.5 nicht mehr Teil des Tarballs -> vorher anlegen,
+  # sonst bricht chown unter "set -e" die Installation ab.
+  mkdir -p /opt/netbox/netbox/media
   chown -R netbox /opt/netbox/netbox/media/
 
   cp /opt/netbox/netbox/netbox/configuration_example.py /opt/netbox/netbox/netbox/configuration.py
@@ -156,6 +163,15 @@ function netbox {
   sed -i "s/'USER': '',/'USER': 'netbox',/" /opt/netbox/netbox/netbox/configuration.py
   sed -i "0,/'PASSWORD':/ s/'PASSWORD': '',/'PASSWORD': '$POSTGRESPW',/" /opt/netbox/netbox/netbox/configuration.py
   sed -i "s/SECRET_KEY = ''/SECRET_KEY = '${SECRET_KEY}'/" /opt/netbox/netbox/netbox/configuration.py
+
+  # NetBox 4.5+ benoetigt mindestens einen Pepper, sonst lassen sich keine
+  # v2-API-Tokens ausstellen. In 4.4 gibt es die Einstellung nicht -> ueberspringen.
+  # Das Muster trifft nur die aktive Zeile, nicht den auskommentierten Beispielblock.
+  if grep -q '^API_TOKEN_PEPPERS = {}' /opt/netbox/netbox/netbox/configuration.py; then
+    API_TOKEN_PEPPER=$(gen_secret 55)
+    sed -i "s|^API_TOKEN_PEPPERS = {}|API_TOKEN_PEPPERS = {\n    1: '${API_TOKEN_PEPPER}',\n}|" \
+      /opt/netbox/netbox/netbox/configuration.py
+  fi
 
   /opt/netbox/upgrade.sh
   rm v${VERSION}.tar.gz
@@ -298,6 +314,9 @@ function write_credentials {
     echo "NetBox version: $VERSION"
     echo "PostgreSQL password: $POSTGRESPW"
     echo "Secret Key: $SECRET_KEY"
+    if [[ -n "$API_TOKEN_PEPPER" ]]; then
+      echo "API token pepper (id 1): $API_TOKEN_PEPPER"
+    fi
   } > "$credfile"
   chmod 600 "$credfile"
 }
