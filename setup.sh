@@ -366,6 +366,32 @@ function netbox_update {
   cp -r /opt/netbox-$OLDVERSION/netbox/reports /opt/netbox/netbox/ || true
   cp /opt/netbox-$OLDVERSION/gunicorn.py /opt/netbox/ || true
 
+  # Beim Update von 4.4 auf 4.5+ wird die alte configuration.py uebernommen,
+  # in der API_TOKEN_PEPPERS noch nicht existiert. Ohne mindestens einen Pepper
+  # lassen sich keine v2-API-Tokens ausstellen -> einmalig anhaengen.
+  # Gate ist die Beispielkonfig der NEUEN Version; ein bereits gesetzter Wert
+  # bleibt unangetastet (der Anker ignoriert den auskommentierten Beispielblock).
+  local conf="/opt/netbox/netbox/netbox/configuration.py"
+  local example="/opt/netbox/netbox/netbox/configuration_example.py"
+  if grep -q 'API_TOKEN_PEPPERS' "$example" 2>/dev/null \
+     && ! grep -q '^API_TOKEN_PEPPERS' "$conf" 2>/dev/null; then
+    API_TOKEN_PEPPER=$(gen_secret 55)
+    {
+      echo ""
+      echo "# Added by nbx-installer during update to ${VERSION}"
+      echo "API_TOKEN_PEPPERS = {"
+      echo "    1: '${API_TOKEN_PEPPER}',"
+      echo "}"
+    } >> "$conf"
+
+    local pepperfile="/root/netbox-api-token-pepper.txt"
+    {
+      echo "NetBox version: ${VERSION}"
+      echo "API token pepper (id 1): ${API_TOKEN_PEPPER}"
+    } > "$pepperfile"
+    chmod 600 "$pepperfile"
+  fi
+
   /opt/netbox/upgrade.sh
   systemctl restart netbox netbox-rq
   rm v${VERSION}.tar.gz
@@ -376,6 +402,11 @@ function update_summary {
   echo -e "Update Summary:"
   echo -e "${GREEN}Updated NetBox from ${RED}$OLDVERSION${NC} to ${RED}$VERSION${NC}"
   echo -e "${GREEN}Housekeeping is handled internally in NetBox 4.4+.${NC}"
+  if [[ -n "$API_TOKEN_PEPPER" ]]; then
+    echo -e "----------------------------------------------------------------------------------"
+    echo -e "${GREEN}API_TOKEN_PEPPERS was missing and has been added to configuration.py.${NC}"
+    echo -e "${GREEN}Pepper saved to:${NC} ${RED}/root/netbox-api-token-pepper.txt${NC}"
+  fi
   echo -e "======================================================================================="
   exit 0
 }
