@@ -7,8 +7,25 @@ NC='\033[0m'
 
 OS_VERSION=""
 
-POSTGRESPW=$(tr -cd '[:alnum:]' < /dev/urandom | fold -w25 | head -n1)
-SECRET_KEY=$(tr -cd '[:alnum:]' < /dev/urandom | fold -w55 | head -n1)
+# clear darf unter "set -e" nicht das Skript killen (z.B. wenn TERM fehlt)
+function clear {
+  command clear 2>/dev/null || true
+}
+
+# Zufallsstring erzeugen.
+# WICHTIG: kein "| head" am Ende der Pipeline - head beendet sich frueh,
+# der Schreiber bekommt SIGPIPE (141) und "set -o pipefail" + "set -e"
+# wuerden das Skript hier kommentarlos abbrechen.
+function gen_secret {
+  local len="$1" out=""
+  while (( ${#out} < len )); do
+    out+="$(head -c $(( len * 8 )) /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9')"
+  done
+  printf '%s' "${out:0:len}"
+}
+
+POSTGRESPW=$(gen_secret 25)
+SECRET_KEY=$(gen_secret 55)
 
 clear
 
