@@ -1,0 +1,44 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:f167b68e-2a1e-48aa-8058-e3fe5f2090bc",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-04T19:45:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "author": "anchore",
+          "name": "syft",
+          "version": "1.38.0"
+        }
+      ]
+    },
+    "component": {
+      "bom-ref": "repo",
+      "type": "application",
+      "name": "smaicloud/nbx-installer",
+      "version": "efc2cd0",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/smaicloud/nbx-installer"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "integrisec:hinweis",
+        "value": "Erzeugt mit syft 1.38.0 aus dem Repo-Inhalt (Manifeste, Lockfiles, Workflows, Binaerdateien). Dev-Abhaengigkeiten eingeschlossen. Nicht erfasst: Laufzeit der Plattform (Cloudflare, Betriebssystem-Pakete), Skripte von CDNs."
+      },
+      {
+        "name": "integrisec:keine-fremdkomponenten",
+        "value": "Keine Fremdkomponenten im Repo gefunden (reiner Text, HTML, Skripte ohne Paketmanager oder Daten)."
+      }
+    ]
+  },
+  "components": [],
+  "dependencies": []
+}
